@@ -114,3 +114,33 @@ test("T18 (R5) Calling next selects each remaining token in order", () => {
   equal(second.token, 2, "Second called token");
   equal(statusOf(c, 2), "called", "Second token status");
 });
+test("T19 (R8) Requeueing a called token keeps its number and moves it to the queue tail", () => {
+  const c = clinic(3);
+  accepted(c.callNext());
+  accepted(c.requeue(1));
+  equal(statusOf(c, 1), "waiting", "Requeued token status");
+  equal(c.getTokens().map(x => x.token).join(","), "2,3,1", "Queue order");
+  const restored = createClinic({ tokens: c.getTokens() });
+  const next = restored.callNext();
+  accepted(next);
+  equal(next.token, 2, "Next called token");
+  equal(statusOf(restored, 1), "waiting", "Original token number remains in queue");
+});
+test("T20 (R8) A waiting token cannot be requeued", () => {
+  const c = clinic(1);
+  const before = JSON.stringify(c.getTokens());
+  refused(c.requeue(1));
+  equal(JSON.stringify(c.getTokens()), before, "Tokens after refused requeue");
+});
+test("T21 (R5) Initial queue order uses the lowest token number", () => {
+  const c = createClinic({
+    tokens: [
+      { token: 3, name: "Patient 3", phone: "0300-3", status: "waiting" },
+      { token: 1, name: "Patient 1", phone: "0300-1", status: "waiting" },
+      { token: 2, name: "Patient 2", phone: "0300-2", status: "waiting" }
+    ]
+  });
+  const next = c.callNext();
+  accepted(next);
+  equal(next.token, 1, "First called token");
+});

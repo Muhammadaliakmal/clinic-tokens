@@ -201,6 +201,15 @@
       transition: background-color 120ms ease, border-color 120ms ease;
     }
 
+    .button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .button[hidden] {
+      display: none;
+    }
+
     .button-primary {
       background: var(--blue);
       color: #fff;
@@ -267,6 +276,25 @@
 
     .call-card .button-primary:hover {
       background: #eaf3fb;
+    }
+
+    .call-response-status {
+      min-height: 20px;
+      margin: 0 0 12px;
+      color: #d1e0ef;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .call-card .button-secondary {
+      margin-bottom: 12px;
+      border-color: rgba(255, 255, 255, 0.6);
+      background: transparent;
+      color: #fff;
+    }
+
+    .call-card .button-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
     }
 
     .queue-card {
@@ -452,11 +480,13 @@
           <div class="card-heading">
             <div>
               <h2 id="call-title">Call next patient</h2>
-              <p class="card-description">The lowest waiting token will be called first.</p>
+              <p class="card-description">Patients are called in queue order; requeued patients go to the end.</p>
             </div>
           </div>
           <p class="call-label">Next in line</p>
           <p id="next-token" class="next-token" aria-live="polite">—</p>
+          <p id="active-call-status" class="call-response-status" role="timer" aria-live="off">No patient is currently awaiting a response.</p>
+          <button id="patient-arrived" class="button button-secondary" type="button" hidden>Patient arrived</button>
         </div>
         <button id="call-next" class="button button-primary" type="button">Call next</button>
       </section>

@@ -7,8 +7,13 @@ function createClinic(options) {
           token: record.token,
           name: record.name,
           phone: record.phone,
-          status: record.status
+          status: record.status,
+          queueOrder: Number.isSafeInteger(record.queueOrder) && record.queueOrder > 0
+            ? record.queueOrder
+            : record.token
         };
+      }).sort(function (a, b) {
+        return a.queueOrder - b.queueOrder || a.token - b.token;
       })
     : [];
 
@@ -18,9 +23,20 @@ function createClinic(options) {
         token: record.token,
         name: record.name,
         phone: record.phone,
-        status: record.status
+        status: record.status,
+        queueOrder: record.queueOrder
       };
     });
+  }
+
+  function getNextQueueOrder() {
+    let nextOrder = 1;
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens[i].queueOrder >= nextOrder) {
+        nextOrder = tokens[i].queueOrder + 1;
+      }
+    }
+    return nextOrder;
   }
 
   function book(details) {
@@ -59,7 +75,8 @@ function createClinic(options) {
       token: nextToken,
       name: name,
       phone: phone,
-      status: "waiting"
+      status: "waiting",
+      queueOrder: getNextQueueOrder()
     });
 
     return { ok: true, token: nextToken };
@@ -83,7 +100,10 @@ function createClinic(options) {
   function callNext() {
     let next = null;
     for (let i = 0; i < tokens.length; i++) {
-      if (tokens[i].status === "waiting" && (next === null || tokens[i].token < next.token)) {
+      if (tokens[i].status === "waiting"
+        && (next === null
+          || tokens[i].queueOrder < next.queueOrder
+          || (tokens[i].queueOrder === next.queueOrder && tokens[i].token < next.token))) {
         next = tokens[i];
       }
     }
@@ -96,10 +116,30 @@ function createClinic(options) {
     return { ok: true, token: next.token };
   }
 
+  function requeue(token) {
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens[i].token === token) {
+        if (tokens[i].status !== "called") {
+          return { ok: false, error: "Only called tokens can be requeued." };
+        }
+
+        const requeuedToken = tokens[i];
+        requeuedToken.status = "waiting";
+        requeuedToken.queueOrder = getNextQueueOrder();
+        tokens.splice(i, 1);
+        tokens.push(requeuedToken);
+        return { ok: true };
+      }
+    }
+
+    return { ok: false, error: "Token was not found." };
+  }
+
   return {
     book: book,
     cancel: cancel,
     callNext: callNext,
+    requeue: requeue,
     getTokens: getTokens
   };
 }
