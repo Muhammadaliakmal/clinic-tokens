@@ -103,3 +103,14 @@ test("T17 (R4) A cancelled token cannot be cancelled again", () => {
   refused(c.cancel(1));
   equal(JSON.stringify(c.getTokens()), before, "Tokens after refused cancellation");
 });
+test("T18 (R5) Calling next selects each remaining token in order", () => {
+  const c = clinic(3);
+  const first = c.callNext();
+  accepted(first);
+  equal(first.token, 1, "First called token");
+  equal(statusOf(c, 1), "called", "First token status");
+  const second = c.callNext();
+  accepted(second);
+  equal(second.token, 2, "Second called token");
+  equal(statusOf(c, 2), "called", "Second token status");
+});

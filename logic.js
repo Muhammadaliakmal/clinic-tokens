@@ -80,9 +80,26 @@ function createClinic(options) {
     return { ok: false, error: "Token was not found." };
   }
 
+  function callNext() {
+    let next = null;
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens[i].status === "waiting" && (next === null || tokens[i].token < next.token)) {
+        next = tokens[i];
+      }
+    }
+
+    if (next === null) {
+      return { ok: false, error: "No patients are waiting to be called." };
+    }
+
+    next.status = "called";
+    return { ok: true, token: next.token };
+  }
+
   return {
     book: book,
     cancel: cancel,
+    callNext: callNext,
     getTokens: getTokens
   };
 }
