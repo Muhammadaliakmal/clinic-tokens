@@ -32,6 +32,22 @@ function createClinic(options) {
       return { ok: false, error: "Name and phone number are required." };
     }
 
+    let activeCount = 0;
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens[i].status === "waiting") {
+        if (tokens[i].phone === phone) {
+          return { ok: false, error: "This phone number already has a waiting token." };
+        }
+        activeCount++;
+      } else if (tokens[i].status === "called") {
+        activeCount++;
+      }
+    }
+
+    if (activeCount >= limit) {
+      return { ok: false, error: "The daily patient limit has been reached." };
+    }
+
     let nextToken = 1;
     for (let i = 0; i < tokens.length; i++) {
       if (tokens[i].token >= nextToken) {

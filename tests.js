@@ -41,3 +41,43 @@ test("T10 (R1) Missing phone is refused without creating a token", () => {
   refused(c.book({ name: "Patient 9", phone: "" }));
   equal(c.getTokens().length, before.length, "Number of tokens");
 });
+test("T11 (R2) A called token does not prevent the same phone from booking again", () => {
+  const c = createClinic({
+    tokens: [{ token: 1, name: "Patient 1", phone: "0300-1", status: "called" }]
+  });
+  const r = c.book(p(1));
+  accepted(r);
+  equal(r.token, 2, "Token");
+});
+test("T12 (R3) Called tokens count toward the daily limit", () => {
+  const c = createClinic({
+    limit: 2,
+    tokens: [
+      { token: 1, name: "Patient 1", phone: "0300-1", status: "called" },
+      { token: 2, name: "Patient 2", phone: "0300-2", status: "waiting" }
+    ]
+  });
+  const before = c.getTokens().length;
+  refused(c.book(p(3)));
+  equal(c.getTokens().length, before, "Number of tokens");
+});
+test("T13 (R3) Cancelled tokens do not count toward the daily limit", () => {
+  const c = createClinic({
+    limit: 2,
+    tokens: [
+      { token: 1, name: "Patient 1", phone: "0300-1", status: "waiting" },
+      { token: 2, name: "Patient 2", phone: "0300-2", status: "cancelled" }
+    ]
+  });
+  const r = c.book(p(3));
+  accepted(r);
+  equal(r.token, 3, "Token");
+});
+test("T14 (R3) The default daily limit is 20", () => {
+  const c = createClinic({});
+  for (let i = 1; i <= 20; i++) {
+    accepted(c.book(p(i)));
+  }
+  refused(c.book(p(21)));
+  equal(c.getTokens().length, 20, "Number of tokens");
+});
