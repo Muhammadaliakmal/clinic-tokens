@@ -81,3 +81,25 @@ test("T14 (R3) The default daily limit is 20", () => {
   refused(c.book(p(21)));
   equal(c.getTokens().length, 20, "Number of tokens");
 });
+test("T15 (R4) Cancelling an unknown token is refused without changing data", () => {
+  const c = clinic(1);
+  const before = JSON.stringify(c.getTokens());
+  refused(c.cancel(99));
+  equal(JSON.stringify(c.getTokens()), before, "Tokens after refused cancellation");
+});
+test("T16 (R4) Cancelling a called token is refused without changing data", () => {
+  const c = createClinic({
+    tokens: [{ token: 1, name: "Patient 1", phone: "0300-1", status: "called" }]
+  });
+  const before = JSON.stringify(c.getTokens());
+  refused(c.cancel(1));
+  equal(JSON.stringify(c.getTokens()), before, "Tokens after refused cancellation");
+});
+test("T17 (R4) A cancelled token cannot be cancelled again", () => {
+  const c = createClinic({
+    tokens: [{ token: 1, name: "Patient 1", phone: "0300-1", status: "cancelled" }]
+  });
+  const before = JSON.stringify(c.getTokens());
+  refused(c.cancel(1));
+  equal(JSON.stringify(c.getTokens()), before, "Tokens after refused cancellation");
+});
